@@ -8,10 +8,25 @@ main.innerHTML=window.WORKS.map((w,i)=>`
   <div class="count">${w.images.map((_,j)=>`<button class="cnum${j===0?' on':''}">${pad(j)}</button>`).join(' / ')}</div>
 </section>`).join('');
 document.querySelectorAll('.work').forEach(w=>{
-  const slides=w.querySelectorAll('.slide'),nums=w.querySelectorAll('.cnum');let cur=0;
-  const show=n=>{cur=n;slides.forEach((s,i)=>s.classList.toggle('on',i===n));nums.forEach((s,i)=>s.classList.toggle('on',i===n))};
+  const slides=w.querySelectorAll('.slide'),nums=w.querySelectorAll('.cnum'),stage=w.querySelector('.stage');let cur=0;
+  const show=n=>{cur=(n+slides.length)%slides.length;slides.forEach((s,i)=>s.classList.toggle('on',i===cur));nums.forEach((s,i)=>s.classList.toggle('on',i===cur))};
   nums.forEach((b,i)=>b.onclick=()=>show(i));
-  setInterval(()=>{const r=w.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0)show((cur+1)%slides.length)},4200);
+  /* Cargo 式切换：点图片左半边上一张、右半边下一张，不自动轮播 */
+  stage.addEventListener('click',e=>{
+    const r=stage.getBoundingClientRect();
+    show(cur+((e.clientX-r.left)<r.width/2?-1:1));
+  });
+  stage.addEventListener('mousemove',e=>{
+    const r=stage.getBoundingClientRect();
+    stage.style.cursor=(e.clientX-r.left)<r.width/2?'w-resize':'e-resize';
+  });
+  let tx=null;
+  stage.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+  stage.addEventListener('touchend',e=>{
+    if(tx===null)return;
+    const dx=e.changedTouches[0].clientX-tx;tx=null;
+    if(Math.abs(dx)>40)show(cur+(dx<0?1:-1));
+  },{passive:true});
 });
 const drawer=document.getElementById('drawer'),scrim=document.getElementById('scrim');
 function closeD(){drawer.classList.remove('open');scrim.classList.remove('open')}
@@ -22,7 +37,14 @@ document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{const d=window.WORK
   document.getElementById('doverview').textContent=d.desc;
   drawer.classList.add('open');scrim.classList.add('open')});
 document.getElementById('dclose').onclick=closeD;scrim.onclick=closeD;
-addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeD();
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    const w=[...document.querySelectorAll('.work')].find(el=>{const r=el.getBoundingClientRect();return r.top<innerHeight/2&&r.bottom>innerHeight/2});
+    if(w){const r=w.querySelector('.stage').getBoundingClientRect();
+      w.querySelector('.stage').dispatchEvent(new MouseEvent('click',{clientX:r.left+r.width*(e.key==='ArrowLeft'?.25:.75)}));}
+  }
+});
 /* Cargo 式图片形变：静止时带轻微倾斜透视，滚动时随速度扭曲，
    图片经过屏幕中心时透视角度随位置变化，停下后平滑回正到基础倾斜 */
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;

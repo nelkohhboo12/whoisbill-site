@@ -4,13 +4,15 @@ const srcset=p=>p.replace('.webp','-800.webp')+' 800w, '+p+' 1200w';
 main.innerHTML=window.WORKS.map((w,i)=>`
 <section class="work" data-i="${i}">
   <div class="label"><span>■ ${w.year}</span><span class="ptitle">${w.title}</span><button class="more" data-i="${i}">More →</button></div>
-  <div class="stage"><div class="tilt">${w.images.map((p,j)=>`<img class="slide${j===0?' on':''}" src="${p}" srcset="${srcset(p)}" sizes="88vw" alt="${w.title}" loading="lazy" decoding="async">`).join('')}</div></div>
+  <div class="stage"><div class="tilt">${w.images.map((p,j)=>`<img class="slide${j===0?' on':''}" src="${p}" srcset="${srcset(p)}" sizes="88vw" alt="${w.title}" loading="lazy" decoding="async">`).join('')}</div><button class="arrow prev" aria-label="上一张">‹</button><button class="arrow next" aria-label="下一张">›</button></div>
   <div class="count">${w.images.map((_,j)=>`<button class="cnum${j===0?' on':''}">${pad(j)}</button>`).join(' / ')}</div>
 </section>`).join('');
 document.querySelectorAll('.work').forEach(w=>{
   const slides=w.querySelectorAll('.slide'),nums=w.querySelectorAll('.cnum'),stage=w.querySelector('.stage');let cur=0;
   const show=n=>{cur=(n+slides.length)%slides.length;slides.forEach((s,i)=>s.classList.toggle('on',i===cur));nums.forEach((s,i)=>s.classList.toggle('on',i===cur))};
   nums.forEach((b,i)=>b.onclick=()=>show(i));
+  w.querySelector('.arrow.prev').onclick=e=>{e.stopPropagation();show(cur-1)};
+  w.querySelector('.arrow.next').onclick=e=>{e.stopPropagation();show(cur+1)};
   /* Cargo 式切换：点图片左半边上一张、右半边下一张，不自动轮播 */
   stage.addEventListener('click',e=>{
     const r=stage.getBoundingClientRect();
